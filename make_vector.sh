@@ -10,6 +10,8 @@
 #
 # vim: softtabstop=4 shiftwidth=4 expandtab textwidth=80
 
+ECHO="$(which echo) -e"
+
 list() {
     upto=$1
     sep=$2
@@ -17,20 +19,20 @@ list() {
 
     max=$(expr $upto - 1)
 
-    echo $(seq -s "$sep" 0 "$max" | sed "s/\([0-9]\+\)/$repl/g")
+    $ECHO $(seq -s "$sep" 0 "$max" | sed "s/\([0-9]\+\)/$repl/g")
 }
 
 vector_typedef() {
     size=$1
 
-    echo "typedef struct { double c[$size]; } Vector${size};"
+    $ECHO "typedef struct { double c[$size]; } Vector${size};"
 }
 
 matrix_typedef() {
     rows=$1
     cols=$2
 
-    echo "typedef struct { double c[$rows][$cols]; } Matrix${rows}x${cols};"
+    $ECHO "typedef struct { double c[$rows][$cols]; } Matrix${rows}x${cols};"
 }
 
 vector_make() {
@@ -72,13 +74,13 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     for i in $(seq 0 $(expr $size - 1)); do
-        echo "    v->c[$i] = c$i;"
+        $ECHO "    v->c[$i] = c$i;"
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 vector_sum() {
@@ -95,28 +97,28 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     initial="    return (Vector$size) { .c = { "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for i in $(seq 0 $max); do
         if [ $i -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "v1.c[$i] + v2.c[$i]"
+        $ECHO -n "v1.c[$i] + v2.c[$i]"
 
         if [ $i -eq $max ]; then
-            echo ' } };'
+            $ECHO ' } };'
         else
-            echo ','
+            $ECHO ','
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 vector_add() {
@@ -153,28 +155,28 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     initial="    return (Vector$size) { .c = { "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for i in $(seq 0 $max); do
         if [ $i -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "v1.c[$i] - v2.c[$i]"
+        $ECHO -n "v1.c[$i] - v2.c[$i]"
 
         if [ $i -eq $max ]; then
-            echo ' } };'
+            $ECHO ' } };'
         else
-            echo ','
+            $ECHO ','
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 vector_sub() {
@@ -234,28 +236,28 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     initial="    return (Vector$size) { .c = { "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for i in $(seq 0 $max); do
         if [ $i -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "v.c[$i] * factor"
+        $ECHO -n "v.c[$i] * factor"
 
         if [ $i -eq $max ]; then
-            echo ' } };'
+            $ECHO ' } };'
         else
-            echo ','
+            $ECHO ','
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 vector_multiply() {
@@ -292,11 +294,11 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    double mag = v${size}Mag(v);"
-    echo ''
-    echo "    return v${size}Times(v, 1.0 / mag);"
-    echo '}'
+    $ECHO '{'
+    $ECHO "    double mag = v${size}Mag(v);"
+    $ECHO ''
+    $ECHO "    return v${size}Times(v, 1.0 / mag);"
+    $ECHO '}'
 }
 
 vector_normalize() {
@@ -333,28 +335,28 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     initial="    return "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for i in $(seq 0 $max); do
         if [ $i -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "v1.c[$i] * v2.c[$i]"
+        $ECHO -n "v1.c[$i] * v2.c[$i]"
 
         if [ $i -eq $max ]; then
-            echo ';'
+            $ECHO ';'
         else
-            echo ' +'
+            $ECHO ' +'
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 vector_cross() {
@@ -393,13 +395,13 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
-    echo '    va_list ap;'
-    echo ''
-    echo "    va_start(ap, caption);"
-    echo "    va_mprint(fp, $size, 1, &v.c[0], caption, ap);"
-    echo "    va_end(ap);"
-    echo '}'
+    $ECHO '{'
+    $ECHO '    va_list ap;'
+    $ECHO ''
+    $ECHO "    va_start(ap, caption);"
+    $ECHO "    va_mprint(fp, $size, 1, &v.c[0], caption, ap);"
+    $ECHO "    va_end(ap);"
+    $ECHO '}'
 }
 
 vector_va_print() {
@@ -417,9 +419,9 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    va_mprint(fp, $size, 1, &v.c[0], caption, ap);"
-    echo '}'
+    $ECHO '{'
+    $ECHO "    va_mprint(fp, $size, 1, &v.c[0], caption, ap);"
+    $ECHO '}'
 }
 
 matrix_sign() {
@@ -449,39 +451,39 @@ Matrix${rows}x${cols} m${rows}x${cols}Make(
 EOF
 
 for row in $(seq 0 $max_row); do
-    echo -n "        $(list $cols ', ' "double row${row}col\1" )"
+    $ECHO -n "        $(list $cols ', ' "double row${row}col\1" )"
 
     if [ $row -eq $max_row ]; then
-        echo ")$3"
+        $ECHO ")$3"
     else
-        echo ','
+        $ECHO ','
     fi
 done
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    return (Matrix${rows}x${cols}) { .c = {"
+    $ECHO '{'
+    $ECHO "    return (Matrix${rows}x${cols}) { .c = {"
 
     for row in $(seq 0 $max_row); do
-        echo -n "         { "
+        $ECHO -n "         { "
 
         for col in $(seq 0 $max_col); do
-            echo -n "row${row}col${col}"
+            $ECHO -n "row${row}col${col}"
 
             if [ $col -lt $max_col ]; then
-                echo -n ', '
+                $ECHO -n ', '
             fi
         done
 
         if [ $row -eq $max_row ]; then
-            echo ' } } };'
+            $ECHO ' } } };'
         else
-            echo ' },'
+            $ECHO ' },'
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_make_rows() {
@@ -500,32 +502,32 @@ matrix_make_rows() {
 Matrix${rows}x${cols} m${rows}x${cols}MakeFromRows(
 EOF
 
-    echo -n "        $(list $rows ', ' "Vector${cols} row\1" )"
-    echo ")$3"
+    $ECHO -n "        $(list $rows ', ' "Vector${cols} row\1" )"
+    $ECHO ")$3"
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    return (Matrix${rows}x${cols}) { .c = {"
+    $ECHO '{'
+    $ECHO "    return (Matrix${rows}x${cols}) { .c = {"
     for row in $(seq 0 $max_row); do
-        echo -n "         { "
+        $ECHO -n "         { "
 
         for col in $(seq 0 $max_col); do
-            echo -n "row${row}.c[${col}]"
+            $ECHO -n "row${row}.c[${col}]"
 
             if [ $col -lt $max_col ]; then
-                echo -n ', '
+                $ECHO -n ', '
             fi
         done
 
         if [ $row -eq $max_row ]; then
-            echo ' } } };'
+            $ECHO ' } } };'
         else
-            echo ' },'
+            $ECHO ' },'
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_make_cols() {
@@ -544,32 +546,32 @@ matrix_make_cols() {
 Matrix${rows}x${cols} m${rows}x${cols}MakeFromColumns(
 EOF
 
-    echo -n "        $(list $cols ', ' "Vector${cols} col\1" )"
-    echo ")$3"
+    $ECHO -n "        $(list $cols ', ' "Vector${cols} col\1" )"
+    $ECHO ")$3"
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    return (Matrix${rows}x${cols}) { .c = {"
+    $ECHO '{'
+    $ECHO "    return (Matrix${rows}x${cols}) { .c = {"
     for row in $(seq 0 $max_row); do
-        echo -n "         { "
+        $ECHO -n "         { "
 
         for col in $(seq 0 $max_col); do
-            echo -n "col${col}.c[${row}]"
+            $ECHO -n "col${col}.c[${row}]"
 
             if [ $col -lt $max_col ]; then
-                echo -n ', '
+                $ECHO -n ', '
             fi
         done
 
         if [ $row -eq $max_row ]; then
-            echo ' } } };'
+            $ECHO ' } } };'
         else
-            echo ' },'
+            $ECHO ' },'
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_set() {
@@ -589,28 +591,28 @@ void m${rows}x${cols}Set(Matrix${rows}x${cols} *m,
 EOF
 
     for row in $(seq 0 $max_row); do
-        echo -n "        $(list $cols ', ' "double row${row}col\1" )"
+        $ECHO -n "        $(list $cols ', ' "double row${row}col\1" )"
 
         if [ $row -eq $max_row ]; then
-            echo ")$3"
+            $ECHO ")$3"
         else
-            echo ','
+            $ECHO ','
         fi
     done
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     for row in $(seq 0 $max_row); do
         for col in $(seq 0 $max_col); do
-            echo "    m->c[$row][$col] = row${row}col${col};"
+            $ECHO "    m->c[$row][$col] = row${row}col${col};"
         done
 
-        if [ $row -lt $max_row ]; then echo ''; fi
+        if [ $row -lt $max_row ]; then $ECHO ''; fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_set_rows() {
@@ -629,22 +631,22 @@ matrix_set_rows() {
 void m${rows}x${cols}SetFromRows(Matrix${rows}x${cols} *m,
 EOF
 
-    echo -n "        $(list $rows ', ' "Vector${cols} row\1" )"
-    echo ")$3"
+    $ECHO -n "        $(list $rows ', ' "Vector${cols} row\1" )"
+    $ECHO ")$3"
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     for row in $(seq 0 $max_row); do
         for col in $(seq 0 $max_col); do
-            echo "    m->c[$row][$col] = row${row}.c[${col}];"
+            $ECHO "    m->c[$row][$col] = row${row}.c[${col}];"
         done
 
-        if [ $row -lt $max_row ]; then echo ''; fi
+        if [ $row -lt $max_row ]; then $ECHO ''; fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_set_cols() {
@@ -663,22 +665,22 @@ matrix_set_cols() {
 void m${rows}x${cols}SetFromColumns(Matrix${rows}x${cols} *m,
 EOF
 
-    echo -n "        $(list $cols ', ' "Vector${cols} col\1" )"
-    echo ")$3"
+    $ECHO -n "        $(list $cols ', ' "Vector${cols} col\1" )"
+    $ECHO ")$3"
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     for row in $(seq 0 $max_row); do
         for col in $(seq 0 $max_col); do
-            echo "    m->c[$row][$col] = col${col}.c[${row}];"
+            $ECHO "    m->c[$row][$col] = col${col}.c[${row}];"
         done
 
-        if [ $row -lt $max_row ]; then echo ''; fi
+        if [ $row -lt $max_row ]; then $ECHO ''; fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_identity() {
@@ -696,40 +698,40 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     initial="    return (Matrix${size}x${size}) { .c = { "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for row in $(seq 0 $max_dim); do
         if [ $row -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "{"
+        $ECHO -n "{"
 
         for col in $(seq 0 $max_dim); do
             if [ $row -eq $col ]; then
-                echo -n " 1"
+                $ECHO -n " 1"
             else
-                echo -n " 0"
+                $ECHO -n " 0"
             fi
 
             if [ $col -lt $max_dim ]; then
-                echo -n ","
+                $ECHO -n ","
             fi
         done
 
         if [ $row -eq $max_dim ]; then
-            echo ' } } };'
+            $ECHO ' } } };'
         else
-            echo ' },'
+            $ECHO ' },'
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_row() {
@@ -750,31 +752,31 @@ EOF
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
-    echo "    assert(row >= 0 && row < $rows);"
-    echo ''
+    $ECHO "    assert(row >= 0 && row < $rows);"
+    $ECHO ''
 
     initial="    return (Vector${cols}) { .c = { "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for col in $(seq 0 $max_col); do
         if [ $col -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "m.c[row][$col]"
+        $ECHO -n "m.c[row][$col]"
 
         if [ $col -eq $max_col ]; then
-            echo ' } };'
+            $ECHO ' } };'
         else
-            echo ','
+            $ECHO ','
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_col() {
@@ -795,31 +797,31 @@ EOF
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
-    echo "    assert(col >= 0 && col < $cols);"
-    echo ''
+    $ECHO "    assert(col >= 0 && col < $cols);"
+    $ECHO ''
 
     initial="    return (Vector${rows}) { .c = { "
     indent=$(printf "%*s" $(expr length "$initial") "")
 
     for row in $(seq 0 $max_row); do
         if [ $row -eq 0 ]; then
-            echo -n "$initial"
+            $ECHO -n "$initial"
         else
-            echo -n "$indent"
+            $ECHO -n "$indent"
         fi
 
-        echo -n "m.c[$row][col]"
+        $ECHO -n "m.c[$row][col]"
 
         if [ $row -eq $max_row ]; then
-            echo ' } };'
+            $ECHO ' } };'
         else
-            echo ','
+            $ECHO ','
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_product() {
@@ -895,32 +897,32 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
     if [ $size -eq 2 ]; then
-        echo '    return m.c[0][0] * m.c[1][1] - m.c[0][1] * m.c[1][0];'
+        $ECHO '    return m.c[0][0] * m.c[1][1] - m.c[0][1] * m.c[1][0];'
     else
         initial="    return "
         indent=$(printf "%*s" $(expr length "$initial") "")
 
         for col in $(seq 0 $max_dim); do
             if [ $col -eq 0 ]; then
-                echo -n "$initial"
+                $ECHO -n "$initial"
             else
-                echo -n "$indent"
+                $ECHO -n "$indent"
             fi
 
-            echo -n "m${size}x${size}Cofactor(m, 0, ${col})"
+            $ECHO -n "m${size}x${size}Cofactor(m, 0, ${col})"
 
             if [ $col -lt $max_dim ]; then
-                echo ' +'
+                $ECHO ' +'
             else
-                echo ';'
+                $ECHO ';'
             fi
         done
     fi
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_cofactor() {
@@ -941,9 +943,9 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    return m_sign(row, col) * m${size}x${size}Minor(m, row, col);"
-    echo '}'
+    $ECHO '{'
+    $ECHO "    return m_sign(row, col) * m${size}x${size}Minor(m, row, col);"
+    $ECHO '}'
 }
 
 matrix_cofactored() {
@@ -1015,16 +1017,16 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo    '{'
+    $ECHO    '{'
 
     if [ $size -eq 2 ]; then
-        echo "    return m.c[1 - row][1 - col];"
+        $ECHO "    return m.c[1 - row][1 - col];"
     else
-        echo -n "    return m${max_dim}x${max_dim}Determinant("
-        echo    "m${size}x${size}MinorMatrix(m, row, col));"
+        $ECHO -n "    return m${max_dim}x${max_dim}Determinant("
+        $ECHO    "m${size}x${size}MinorMatrix(m, row, col));"
     fi
 
-    echo    '}'
+    $ECHO    '}'
 }
 
 matrix_minor_matrix() {
@@ -1107,29 +1109,29 @@ EOF
 
     if [ "$2" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
-    echo "    return (Matrix${size}x${size}) { .c = {"
+    $ECHO "    return (Matrix${size}x${size}) { .c = {"
 
     for row in $(seq 0 $max_dim); do
-        echo -n "            {"
+        $ECHO -n "            {"
 
         for col in $(seq 0 $max_dim); do
-            echo -n " m.c[$col][$row]"
+            $ECHO -n " m.c[$col][$row]"
 
             if [ $col -lt $max_dim ]; then
-                echo -n ","
+                $ECHO -n ","
             fi
         done
 
         if [ $row -eq $max_dim ]; then
-            echo ' }\n    } };'
+            $ECHO ' }\n    } };'
         else
-            echo ' },'
+            $ECHO ' },'
         fi
     done
 
-    echo '}'
+    $ECHO '}'
 }
 
 matrix_transpose() {
@@ -1263,28 +1265,28 @@ EOF
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
+    $ECHO '{'
 
-    echo "    return (Vector$rows) { .c = {"
+    $ECHO "    return (Vector$rows) { .c = {"
 
     for row in $(seq 0 $max_row); do
-        echo -n "        "
+        $ECHO -n "        "
 
         for col in $(seq 0 $max_col); do
-            echo -n "m.c[$row][$col]*v.c[$col]"
+            $ECHO -n "m.c[$row][$col]*v.c[$col]"
 
             if [ $col -lt $max_col ]; then
-                echo -n '+'
+                $ECHO -n '+'
             fi
         done
 
         if [ $row -lt $max_row ]; then
-            echo ','
+            $ECHO ','
         fi
     done
 
-    echo '\n    } };'
-    echo '}'
+    $ECHO '\n    } };'
+    $ECHO '}'
 }
 
 matrix_va_print_any() {
@@ -1412,13 +1414,13 @@ EOF
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
-    echo '    va_list ap;'
-    echo ''
-    echo "    va_start(ap, caption);"
-    echo "    va_mprint(fp, $rows, $cols, &m.c[0][0], caption, ap);"
-    echo "    va_end(ap);"
-    echo '}'
+    $ECHO '{'
+    $ECHO '    va_list ap;'
+    $ECHO ''
+    $ECHO "    va_start(ap, caption);"
+    $ECHO "    va_mprint(fp, $rows, $cols, &m.c[0][0], caption, ap);"
+    $ECHO "    va_end(ap);"
+    $ECHO '}'
 }
 
 matrix_va_print() {
@@ -1439,20 +1441,20 @@ EOF
 
     if [ "$3" = ';' ]; then return; fi
 
-    echo '{'
-    echo "    va_mprint(fp, $rows, $cols, &m.c[0][0], caption, ap);"
-    echo '}'
+    $ECHO '{'
+    $ECHO "    va_mprint(fp, $rows, $cols, &m.c[0][0], caption, ap);"
+    $ECHO '}'
 }
 
 do_header() {
-    echo '#ifndef VECTORS_H'
-    echo '#define VECTORS_H'
-    echo ''
-    echo '#include <stdio.h>'
-    echo '#include <stdarg.h>'
-    echo '#include <string.h>'
-    echo '#include <stdbool.h>'
-    echo ''
+    $ECHO '#ifndef VECTORS_H'
+    $ECHO '#define VECTORS_H'
+    $ECHO ''
+    $ECHO '#include <stdio.h>'
+    $ECHO '#include <stdarg.h>'
+    $ECHO '#include <string.h>'
+    $ECHO '#include <stdbool.h>'
+    $ECHO ''
 
     vector_typedef 2
     vector_typedef 3
@@ -1697,23 +1699,23 @@ do_header() {
     matrix_print 4 3 ';'
     matrix_print 4 4 ';'
 
-    echo ''
+    $ECHO ''
     cat vector_generics.h
 
-    echo ''
-    echo '#endif'
+    $ECHO ''
+    $ECHO '#endif'
 }
 
 do_source() {
-    echo '#include "vector.h"'
-    echo ''
-    echo '#include <math.h>'
-    echo '#include <assert.h>'
-    echo '#include <stdio.h>'
-    echo '#include <stdarg.h>'
-    echo '#include <stdbool.h>'
-    echo ''
-    echo '#define SQR(x) ((x) * (x))'
+    $ECHO '#include "vector.h"'
+    $ECHO ''
+    $ECHO '#include <math.h>'
+    $ECHO '#include <assert.h>'
+    $ECHO '#include <stdio.h>'
+    $ECHO '#include <stdarg.h>'
+    $ECHO '#include <stdbool.h>'
+    $ECHO ''
+    $ECHO '#define SQR(x) ((x) * (x))'
 
     matrix_sign
 
