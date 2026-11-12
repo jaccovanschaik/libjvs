@@ -28,7 +28,7 @@ const char *$e_to_s($typenm val)
 EOF
 
 cat $input | while IFS= read -r x; do
-   if echo "$x" | egrep '^#|^ *$' > /dev/null; then continue; fi
+   if echo "$x" | grep -E '^#|^ *$' > /dev/null; then continue; fi
    printf '   case %s%s: return("%s");\n' \
       "$prefix" "`echo "$x" | tr 'a-z +-' 'A-Z___'`" "$x"
 done
@@ -45,7 +45,7 @@ $typenm $s_to_e(const char *name)
 EOF
 
 cat $input | while IFS= read -r x; do
-   if echo "$x" | egrep '^#|^ *$' > /dev/null; then continue; fi
+   if echo "$x" | grep -E '^#|^ *$' > /dev/null; then continue; fi
    printf '   if (!strcasecmp(name, "%s")) return %s%s;\n' \
       "$x" "$prefix" "`echo "$x" | tr 'a-z +-' 'A-Z___'`"
 done
@@ -73,7 +73,7 @@ typedef enum {
 EOF
 
 cat $input | while read x; do
-  if echo "$x" | egrep '^#|^ *$' > /dev/null; then continue; fi
+  if echo "$x" | grep -E '^#|^ *$' > /dev/null; then continue; fi
   printf '   %s%s,\n' "$prefix" "`echo "$x" | tr 'a-z +-' 'A-Z___'`"
 done
 
