@@ -1,15 +1,26 @@
 #ifndef LIBJVS_LIST_H
 #define LIBJVS_LIST_H
 
+#include <stddef.h>
+#include <stdbool.h>
+
 /*
  * list.h: A package for handling linked lists of structs. To make a
  * struct "listable" it must have a "ListNode" struct named "_node" as
  * its first element.
  *
+ * Notes:
+ *
+ * - Nodes should be zeroed (calloc, memset, "= { 0 }") before they are first
+ *   inserted. The inserting functions overwrite the link fields, but
+ *   they assert that the node isn't in a list yet, and that assertion is
+ *   meaningless on uninitialized memory.
+ * - Every node stores a pointer to the List it is in, so a List must not be
+ *   copied or moved in memory (e.g. by realloc()) while it contains nodes.
+ *
  * list.h is part of libjvs.
  *
- * Copyright:   (c) 2004-2024 Jacco van Schaik (jacco@jaccovanschaik.net)
- * Version:     $Id: list.h 497 2024-06-03 12:37:20Z jacco $
+ * Copyright: (c) 2004-2026 Jacco van Schaik (jacco@jaccovanschaik.net)
  *
  * This software is distributed under the terms of the MIT license. See
  * http://www.opensource.org/licenses/mit-license.php for details.
@@ -19,34 +30,57 @@
 extern "C" {
 #endif
 
+/*
+ * Forward declaration of the List and ListNode types.
+ */
 typedef struct ListNode ListNode;
 typedef struct List List;
 
+/*
+ * A node in the list. Put a "ListNode" as the first element in a struct you
+ * want to be "listable".
+ */
 struct ListNode {
   ListNode *next;
   ListNode *prev;
   List *list;
 };
 
+/*
+ * The list itself. You may declare variables of type "List" yourself, but make
+ * sure they are filled with null bytes before use. Something like
+ *
+ * List list = { 0 };
+ *
+ * Should do the trick. Also, make sure you clear the list before it goes out of
+ * scope, or make sure you keep track of the elements in the list in some other
+ * way, or you might end up with mamory leaks.
+ */
 struct List {
   ListNode *head;
   ListNode *tail;
-  int length;
+  size_t length;
 };
 
-#define listInsertHead(l, n)        _listInsertHead((l), &(n)->_node)
-#define listAppendTail(l, n)        _listAppendTail((l), &(n)->_node)
-#define listInsert(l, n, b)         _listInsert((l), &(n)->_node, &(b)->_node)
-#define listAppend(l, n, a)         _listAppend((l), &(n)->_node, &(a)->_node)
-#define listInsertOrdered(l, n, c)  _listInsertOrdered((l), &(n)->_node, (c));
-#define listAppendOrdered(l, n, c)  _listAppendOrdered((l), &(n)->_node, (c));
-#define listNext(n)                 _listNext(&(n)->_node)
-#define listPrev(n)                 _listPrev(&(n)->_node)
-#define listRemove(l, n)            _listRemove((l), &(n)->_node)
-#define listContaining(n)           _listContaining(&(n)->_node)
+/*
+ * Like &(p)->_node, but yields NULL if <p> is NULL, without dereferencing it.
+ * Note that <p> is evaluated twice.
+ */
+#define LIST_NODE_OR_NULL(p) ((p) ? &(p)->_node : NULL)
+
+#define listInsertHead(l, n) _listInsertHead((l), &(n)->_node)
+#define listAppendTail(l, n) _listAppendTail((l), &(n)->_node)
+#define listInsert(l, n, b)  _listInsert((l), &(n)->_node, LIST_NODE_OR_NULL(b))
+#define listAppend(l, n, a)  _listAppend((l), &(n)->_node, LIST_NODE_OR_NULL(a))
+#define listInsertOrdered(l, n, c)  _listInsertOrdered((l), &(n)->_node, (c))
+#define listAppendOrdered(l, n, c)  _listAppendOrdered((l), &(n)->_node, (c))
+#define listNext(n)          _listNext(&(n)->_node)
+#define listPrev(n)          _listPrev(&(n)->_node)
+#define listRemove(l, n)     _listRemove((l), &(n)->_node)
+#define listContaining(n)    _listContaining(&(n)->_node)
 
 /*
- * Create a new, empty list.
+ * Create a new, empty list. Returns NULL if memory could not be allocated.
  */
 List *listCreate(void);
 
@@ -138,20 +172,35 @@ void *listRemoveTail(List *list);
 int listLength(const List *list);
 
 /*
- * Return TRUE if <list> is empty.
+ * Return non-zero (TRUE) if <list> is empty, zero (FALSE) otherwise.
  */
-int listIsEmpty(const List *list);
+bool listIsEmpty(const List *list);
 
 /*
  * Return the list that contains <node>, or NULL if <node> is not contained in
  * a list.
  */
-List *_listContaining(ListNode *node);
+List *_listContaining(const ListNode *node);
 
 /*
- * Sort <list> using comparison function <cmp>.
+ * Sort <list> using comparison function <cmp>, which should be a pointer to a
+ * function that takes two pointers to list entries and that returns -1 or 1 if
+ * <a> should be sorted before or after <b>, or 0 if their "rank" is the same.
+ * The sort is stable, takes O(n log n) time and uses O(log n) stack space.
+ * <cmp> must return normally (no longjmp).
  */
-void listSort(List *list, int(*cmp)(const void *, const void *));
+void listSort(List *list, int(*cmp)(const void *a, const void *b));
+
+/*
+ * Clear <list>, removing all items from it. They are not freed, though!
+ */
+void listClear(List *list);
+
+/*
+ * Clear <list>, then free it. All items are removed from the list, but not
+ * freed!
+ */
+void listDestroy(List *list);
 
 #ifdef __cplusplus
 }

@@ -5,30 +5,25 @@
  *
  * list.c is part of libjvs.
  *
- * Copyright:   (c) 2004-2025 Jacco van Schaik (jacco@jaccovanschaik.net)
- * Version:     $Id: list.c 507 2025-08-23 14:43:51Z jacco $
+ * Copyright: (c) 2004-2026 Jacco van Schaik (jacco@jaccovanschaik.net)
  *
  * This software is distributed under the terms of the MIT license. See
  * http://www.opensource.org/licenses/mit-license.php for details.
  */
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
 #include <string.h>
+#include <stdbool.h>
 
 #include "list.h"
 
 /*
- * Create a new, empty list.
+ * Create a new, empty list. Returns NULL if memory could not be allocated.
  */
 List *listCreate(void)
 {
-   List *list = calloc(1, sizeof(List));
-
-   assert(list);
-
-   return list;
+    return calloc(1, sizeof(List));
 }
 
 /*
@@ -252,6 +247,8 @@ void _listRemove(List *list, ListNode *node)
  */
 void *_listPrev(const ListNode *node)
 {
+    assert(node != NULL);
+
     return(node->prev);
 }
 
@@ -260,6 +257,8 @@ void *_listPrev(const ListNode *node)
  */
 void *_listNext(const ListNode *node)
 {
+    assert(node != NULL);
+
     return(node->next);
 }
 
@@ -268,6 +267,8 @@ void *_listNext(const ListNode *node)
  */
 void *listHead(const List *list)
 {
+    assert(list != NULL);
+
     return(list->head);
 }
 
@@ -276,6 +277,8 @@ void *listHead(const List *list)
  */
 void *listTail(const List *list)
 {
+    assert(list != NULL);
+
     return(list->tail);
 }
 
@@ -326,9 +329,9 @@ int listLength(const List *list)
 }
 
 /*
- * Return TRUE if <list> is empty.
+ * Return true if <list> is empty, otherwise false.
  */
-int listIsEmpty(const List *list)
+bool listIsEmpty(const List *list)
 {
     assert(list != NULL);
 
@@ -339,32 +342,47 @@ int listIsEmpty(const List *list)
  * Return the list that contains <node>, or NULL if <node> is not contained in
  * a list.
  */
-List *_listContaining(ListNode *node)
+List *_listContaining(const ListNode *node)
 {
+    assert(node != NULL);
+
     return node->list;
 }
 
 /*
- * Sort <list> using comparison function <cmp>.
+ * Sort <list> using comparison function <cmp>, which should be a pointer to a
+ * function that takes two pointers to list entries and that returns -1 or 1 if
+ * <a> should be sorted before or after <b>, or 0 if their "rank" is the same.
+ * The sort is stable, takes O(n log n) time and uses O(log n) stack space.
+ * <cmp> must return normally (no longjmp).
  */
-void listSort(List *list, int(*cmp)(const void *, const void *))
+void listSort(List *list, int(*cmp)(const void *a, const void *b))
 {
-    ListNode *l, *r;        /* Current node in l(eft) and r(ight) list. */
-    List left;              /* Left list (<list> is used as the right list). */
-    int i, len = listLength(list);
+    assert(list != NULL);
+    assert(cmp != NULL);
 
-    /* This is a standard Merge Sort... */
+    // This is yer basic Merge Sort. We split the list we were given into a
+    // "left" and a "right" list, sort both of those individually, and then walk
+    // down them moving items from "left" to "right", keeping them in order.
 
-    if (len <= 1) return;   /* A list with 1 element is already sorted. */
+    int len = listLength(list);
 
-    /* Split <list> in two at (or near) the halfway point. */
+    if (len <= 1) return;   // A list with 0 or 1 elements is already sorted.
+
+    List left = { 0 };      // Left list (<list> is used as the right list).
+
+    // Split <list> in two at (or near) the halfway point.
 
     left.length   = len / 2;
     list->length -= left.length;
 
+    ListNode *l, *r;        // Current node in l(eft) and r(ight) list.
+
+    // Mode <left.length> items from the right to the left list.
+
     l = listHead(list);
 
-    for (i = 0; i < left.length; i++) {
+    for (size_t i = 0; i < left.length; i++) {
         l->list = &left;
         l = l->next;
     }
@@ -377,29 +395,50 @@ void listSort(List *list, int(*cmp)(const void *, const void *))
     l->prev->next = NULL;
     l->prev = NULL;
 
-    /* At this point <left> is a valid list containing the left half of the
-     * original <list>, and <list> contains the right half. Call myself
-     * recursively to sort these two lists. */
+    // At this point <left> is a valid list containing the left half of the
+    // original <list>, and <list> contains the right half. Call myself
+    // recursively to sort those two lists.
 
     listSort(&left, cmp);
     listSort(list, cmp);
 
-    /* OK, so <left> and <list> are now both sorted. Now pick elements from
-     * <left> and merge them into <list>. */
+    // OK, so <left> and <list> are now both sorted. Now pick elements from
+    // <left> and merge them into <list>.
 
     l = listHead(&left);
     r = listHead(list);
 
-    /* As long as we still have an element from <left>... */
+    // As long as we still have an element from <left>...
     while (l) {
-        /* If we reached the end of <list> *or* <l> should be left of <r>... */
+        // If we reached the end of <list> *or* <l> should be left of <r>...
         if (r == NULL || cmp(l, r) <= 0) {
-            _listRemove(&left, l);      /* Remove <l> from <left>... */
-            _listInsert(list, l, r);    /* Put <l> into <list>, before <r>. */
-            l = listHead(&left);         /* Get the next <l>. */
+            _listRemove(&left, l);      // Remove <l> from <left>...
+            _listInsert(list, l, r);    // Put <l> into <list>, before <r>.
+            l = listHead(&left);        // Get the next <l>.
         }
         else {
-            r = _listNext(r);           /* Move onto the next <r>. */
+            r = _listNext(r);           // Move onto the next <r>.
         }
     }
+}
+
+/*
+ * Clear <list>, removing all items from it. They are not freed, though!
+ */
+void listClear(List *list)
+{
+    ListNode *node;
+
+    while ((node = listRemoveHead(list)) != NULL) /* do nothing */ ;
+}
+
+/*
+ * Clear <list>, then free it. All items are removed from the list, but not
+ * freed!
+ */
+void listDestroy(List *list)
+{
+    listClear(list);
+
+    free(list);
 }

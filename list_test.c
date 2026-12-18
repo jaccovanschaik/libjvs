@@ -29,6 +29,17 @@ typedef struct {
     } \
 }
 
+#define TEST_BOOL(expr, exp) {                                      \
+    bool test = expr;                                               \
+    if (test != exp) {                                              \
+        fprintf(stderr,                                             \
+                "%s:%d: " #expr " returns %s, should be %s.\n",     \
+                __FILE__, __LINE__,                                 \
+                test ? "true" : "false", exp ? "true" : "false");   \
+        errors++;                                                   \
+    }                                                               \
+}
+
 static int cmp(const void *a, const void *b)
 {
     const Data *A = a;
@@ -84,7 +95,7 @@ int main(void)
     listInitialize(&list);
 
     TEST_INT(listLength(&list), 0);
-    TEST_INT(listIsEmpty(&list),  TRUE);
+    TEST_BOOL(listIsEmpty(&list), true);
 
     listAppendTail(&list, data[0]);
     listAppendTail(&list, data[1]);
@@ -92,7 +103,7 @@ int main(void)
     listAppendTail(&list, data[3]);
 
     TEST_INT(listLength(&list), 4);
-    TEST_INT(listIsEmpty(&list),  FALSE);
+    TEST_BOOL(listIsEmpty(&list), false);
 
     TEST_PTR(listHead(&list), data[0]);
     TEST_PTR(listTail(&list), data[3]);
@@ -118,7 +129,7 @@ int main(void)
     listRemove(&list, data[3]);
 
     TEST_INT(listLength(&list), 0);
-    TEST_INT(listIsEmpty(&list),  TRUE);
+    TEST_BOOL(listIsEmpty(&list), true);
 
     TEST_PTR(listContaining(data[0]), NULL);
     TEST_PTR(listContaining(data[1]), NULL);
@@ -131,7 +142,7 @@ int main(void)
     listInsertHead(&list, data[0]);
 
     TEST_INT(listLength(&list), 4);
-    TEST_INT(listIsEmpty(&list),  FALSE);
+    TEST_BOOL(listIsEmpty(&list), false);
 
     TEST_PTR(listHead(&list), data[0]);
     TEST_PTR(listTail(&list), data[3]);
@@ -152,7 +163,7 @@ int main(void)
     TEST_PTR(listRemoveTail(&list), data[2]);
 
     TEST_INT(listLength(&list), 0);
-    TEST_INT(listIsEmpty(&list),  TRUE);
+    TEST_BOOL(listIsEmpty(&list), true);
 
     listAppendTail(&list, data[0]);
     listAppendTail(&list, data[3]);
@@ -234,6 +245,31 @@ int main(void)
     listAppendOrdered(&list, data[5], cmp);
     make_sure_that(test_list(&list,
             data[0], data[1], data[3], data[4], data[5], data[2], NULL) == 0);
+
+    /* listInsert/listAppend must accept NULL as the reference node (insert at
+     * the tail resp. the head) without dereferencing it. */
+
+    while (listHead(&list) != NULL) listRemoveHead(&list);
+
+    listInsert(&list, data[0], (Data *) NULL);
+    listInsert(&list, data[1], (Data *) NULL);
+    listAppend(&list, data[2], (Data *) NULL);
+
+    TEST_INT(listLength(&list), 3);
+    TEST_PTR(listHead(&list), data[2]);
+    TEST_PTR(listNext(data[2]), data[0]);
+    TEST_PTR(listTail(&list), data[1]);
+
+    /* listCreate() and listDestroy(). */
+
+    {
+        List *created = listCreate();
+
+        TEST_BOOL(created != NULL, true);
+        TEST_BOOL(listIsEmpty(created), true);
+
+        listDestroy(created);
+    }
 
     exit(errors);
 }
